@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrintFlow Pro | Precision & Ink Aggregator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&family=Inter:wght@300;400;600&family=Fira+Code:wght@400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #001e40;
+            --secondary: #0059bb;
+            --accent: #ff7010;
+            --bg: #f8f9fa;
+            --surface: #ffffff;
+            --text-main: #191c1d;
+            --text-dim: #71717a;
+            --border: rgba(0, 0, 0, 0.08);
+        }
+
+        /* 1. BASE STYLES */
+        * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: var(--accent) transparent; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        h1, h2, h3, .font-headline { font-family: 'Manrope', sans-serif; letter-spacing: -0.02em; }
+
+        /* 2. INTRO LOADER & SUBTLE SKIP */
+        .intro-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--primary); color: white;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 9999; transition: opacity 0.6s ease, visibility 0.6s;
+        }
+        .cursor { display: inline-block; width: 10px; height: 1.2rem; background: var(--accent); margin-left: 5px; animation: blink 1s step-end infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .btn-skip {
+            position: absolute; bottom: 40px; right: 40px;
+            background: transparent; border: 1px solid rgba(255,255,255,0.15);
+            color: rgba(255,255,255,0.5); padding: 6px 14px; border-radius: 4px;
+            font-size: 9px; font-weight: 700; cursor: pointer;
+            letter-spacing: 1.5px; text-transform: uppercase; transition: all 0.3s ease;
+        }
+        .btn-skip:hover { color: white; border-color: var(--accent); opacity: 1; background: rgba(255, 112, 16, 0.1); }
+
+        /* 3. HERO SLIDER */
+        .hero { display: grid; grid-template-columns: repeat(12, 1fr); max-width: 1300px; margin: 80px auto; padding: 0 24px; gap: 40px; align-items: center; }
+        .hero-content { grid-column: span 7; }
+        .hero-image-container { grid-column: span 5; position: relative; height: 550px; overflow: hidden; border-radius: 4px; box-shadow: 20px 20px 60px rgba(0,0,0,0.05); }
+        .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.5s ease-in-out; object-fit: cover; filter: grayscale(100%); }
+        .slide.active { opacity: 1; }
+
+        /* 4. NAVIGATION */
+        nav { height: 80px; display: flex; align-items: center; justify-content: space-between; padding: 0 5%; background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+        .logo { font-weight: 900; text-transform: uppercase; color: var(--primary); font-size: 1.2rem; }
+        .logo span { color: var(--accent); }
+
+        /* 5. COMPONENTS */
+        .btn-primary { background: linear-gradient(135deg, #5a2200 0%, var(--accent) 100%); color: white; border: none; padding: 14px 28px; font-weight: 800; text-transform: uppercase; font-size: 11px; border-radius: 4px; cursor: pointer; transition: 0.3s; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(255, 112, 16, 0.2); }
+        
+        .btn-back { background: transparent; color: var(--primary); border: 1px solid var(--border); padding: 8px 16px; font-size: 10px; font-weight: 800; cursor: pointer; border-radius: 4px; display: flex; align-items: center; gap: 8px; }
+        .btn-back:hover { background: var(--bg); border-color: var(--primary); }
+
+        .label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.2em; color: var(--accent); display: block; margin-bottom: 0.5rem; }
+        .glass-card { background: var(--surface); border: 1px solid var(--border); padding: 30px; border-radius: 4px; transition: 0.3s; position: relative; }
+        .glass-card:hover { border-color: var(--accent); }
+
+        /* 6. ADMIN DASHBOARD */
+        .dashboard-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 40px; }
+        .nav-card { background: white; padding: 25px; border: 1px solid var(--border); cursor: pointer; transition: 0.3s; text-align: center; }
+        .nav-card.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .nav-card.active .label { color: var(--accent); }
+        
+        .terminal { background: #000; color: #bef264; padding: 20px; font-family: 'Fira Code', monospace; font-size: 11px; height: 400px; overflow-y: auto; }
+        .auth-overlay { position: fixed; inset: 0; background: rgba(0,30,64,0.98); display: flex; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(10px); }
+
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.8s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div id="adminAuth" class="auth-overlay hidden">
+        <div class="glass-card" style="width: 400px; text-align: center;">
+            <span class="label">Protocol: Admin_Access</span>
+            <h2 style="margin: 20px 0;">Verify Identity</h2>
+            <input type="password" id="adminPassword" placeholder="Enter Secret Key" style="width: 100%; padding: 15px; border: 1px solid var(--border); margin-bottom: 20px;">
+            <button class="btn-primary" style="width: 100%;" onclick="validateAdmin()">Access Dashboard</button>
+            <p onclick="location.reload()" style="margin-top: 20px; font-size: 11px; cursor: pointer; opacity: 0.5;">Return to Landing</p>
+        </div>
+    </div>
+
+    <div id="intro" class="intro-screen">
+        <div style="font-size: 1.5rem; font-weight: 800;"><span id="introText"></span><span class="cursor"></span></div>
+        <button class="btn-skip" onclick="skipIntro()">SKIP [ESC]</button>
+    </div>
+
+    <nav>
+        <div style="display: flex; align-items: center; gap: 20px;">
+            <div id="navBack" class="hidden">
+                <button class="btn-back" onclick="handleBack()">← BACK</button>
+            </div>
+            <div class="logo">PRINTFLOW <span>PRO</span></div>
+        </div>
+        <div id="navActions" class="hidden">
+            <button onclick="location.reload()" style="background:none; border:none; font-weight: 800; cursor: pointer; font-size: 11px; color: var(--primary);">DISCONNECT</button>
+        </div>
+    </nav>
+
+    <main class="app-container" style="max-width: 1400px; margin: 40px auto; padding: 0 40px;">
+        
+        <div id="landingPage" class="hero">
+            <div class="hero-content">
+                <span class="label">Precision Aggregator v3.2</span>
+                <h1 style="font-size: 5rem; margin: 20px 0;">Industrial Scale.<br><span style="color:var(--secondary)">Digital Control.</span></h1>
+                <p style="color: var(--text-dim); margin-bottom: 40px; font-size: 1.2rem; max-width: 500px;">Regional network for high-fidelity lithography. Select your shop to begin printing.</p>
+                <div style="display: flex; gap: 20px;">
+                    <button class="btn-primary" onclick="openDiscovery()">Start Printing</button>
+                    <button class="btn-primary" style="background: white; border: 1px solid var(--primary); color: var(--primary);" onclick="showAuth()">Admin Console</button>
+                </div>
+            </div>
+            <div class="hero-image-container">
+                <img src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=1000" class="slide active">
+                <img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?q=80&w=1000" class="slide">
+               <img src="https://images.unsplash.com/photo-1503387762-592dee58c460?auto=format&fit=crop&q=80&w=1000" class="slide">
+            </div>
+        </div>
+
+        <div id="shopDiscovery" class="hidden fade-in">
+            <span class="label">Shop Selection</span>
+            <h1 style="margin: 20px 0 40px 0; font-size: 3rem;">Choose shop</h1>
+            <div id="shopGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 20px;"></div>
+        </div>
+
+        <div id="customerApp" class="hidden fade-in">
+            <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 40px;">
+                <div class="glass-card">
+                    <span class="label" id="activeShopName">Configuring Node</span>
+                    <h2 style="margin: 15px 0 30px 0;">Print Specification</h2>
+                    <form id="uploadForm">
+                        <label class="label" style="color:var(--text-dim)">Source File</label>
+                        <input type="file" id="fileInput" required style="width: 100%; margin-bottom: 25px;">
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px;">
+                            <div>
+                                <label class="label" style="color:var(--text-dim)">Quality</label>
+                                <select id="paperType" style="width: 100%; padding: 12px; border: 1px solid var(--border);">
+                                    <option value="standard">Standard</option>
+                                    <option value="matte">Premium Matte</option>
+                                    <option value="glossy">Glossy Pro</option>
+                                    <option value="archival">Photo paper</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="label" style="color:var(--text-dim)">Chromatics</label>
+                                <select id="colorMode" style="width: 100%; padding: 12px; border: 1px solid var(--border);">
+                                    <option value="bw">B&W Only</option>
+                                    <option value="grayscale">Grayscale</option>
+                                    <option value="color">Full Color</option>
+                                </select>
+                            </div>
+                        </div>
+                        <label class="label" style="color:var(--text-dim)">Quantity</label>
+                        <input type="number" id="copies" value="1" min="1" style="width: 100%; padding: 12px; border: 1px solid var(--border); margin-bottom: 25px;">
+                        <button class="btn-primary" style="width: 100%;">Deploy to Production</button>
+                    </form>
+                </div>
+                <div class="glass-card">
+                    <span class="label">Live Feed</span>
+                    <div id="customerQueue" style="margin-top: 20px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="shopApp" class="hidden">
+            <div class="dashboard-nav">
+                <div class="nav-card active" onclick="filterAdmin('queue')">
+                    <span class="label">Live In Queue</span>
+                    <div id="activeCount" style="font-size: 2.5rem; font-weight: 800;">0</div>
+                </div>
+                <div class="nav-card" onclick="filterAdmin('revenue')">
+                    <span class="label">Revenue</span>
+                    <div id="revCount" style="font-size: 2.5rem; font-weight: 800;">₹0</div>
+                </div>
+                <div class="nav-card" onclick="filterAdmin('history')">
+                    <span class="label">Prints Done</span>
+                    <div id="archCount" style="font-size: 2.5rem; font-weight: 800;">0</div>
+                </div>
+                <div class="nav-card" onclick="filterAdmin('system')">
+                    <span class="label">System State</span>
+                    <div style="font-size: 11px; margin-top: 10px; color: var(--text-dim);">LITHOGRAPHY_OS v3.2</div>
+                </div>
+            </div>
+
+            <div class="glass-card" style="min-height: 500px;">
+                <div id="viewQueue" class="admin-view"></div>
+                <div id="viewRevenue" class="admin-view hidden">
+                    <h3 style="margin-bottom: 20px;">Financial Summary</h3>
+                    <div id="revenueList"></div>
+                </div>
+                <div id="viewHistory" class="admin-view hidden">
+                    <h3 style="margin-bottom: 20px;">Production History</h3>
+                    <div id="historyList"></div>
+                </div>
+                <div id="viewSystem" class="admin-view hidden">
+                    <div id="systemLogs" class="terminal"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const API = "http://localhost:5000";
+        let ADMIN_KEY = "";
+        let SELECTED_SHOP_ID = null;
+        let currentScreen = 'landing';
+
+        // 1. INTRO & SKIP LOGIC
+        const lines = ["ESTABLISHING CONNECTION...", "SYNCING AVAILABLE SHOPS...", "PRINTFLOW PRO READY."];
+        let introIdx = 0;
+        let introTimer;
+
+        function runIntro() {
+            const el = document.getElementById("introText");
+            if (introIdx < lines.length) {
+                el.innerText = lines[introIdx++];
+                introTimer = setTimeout(runIntro, 2000);
+            } else {
+                skipIntro();
+            }
+        }
+
+        function skipIntro() {
+            clearTimeout(introTimer);
+            const intro = document.getElementById("intro");
+            intro.style.opacity = 0;
+            setTimeout(() => intro.classList.add('hidden'), 600);
+        }
+
+        // Close intro with ESC key
+        window.addEventListener('keydown', (e) => { if (e.key === "Escape") skipIntro(); });
+
+        // 2. NAVIGATION HANDLERS
+        function setScreen(screenId) {
+            currentScreen = screenId;
+            ['landingPage', 'shopDiscovery', 'customerApp', 'shopApp'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            const backBtn = document.getElementById('navBack');
+            screenId === 'landingPage' ? backBtn.classList.add('hidden') : backBtn.classList.remove('hidden');
+        }
+
+        function handleBack() {
+            if (currentScreen === 'shopDiscovery' || currentScreen === 'shopApp') setScreen('landingPage');
+            else if (currentScreen === 'customerApp') setScreen('shopDiscovery');
+        }
+
+        // 3. CORE FUNCTIONS
+        function showAuth() { document.getElementById('adminAuth').classList.remove('hidden'); }
+        
+        function validateAdmin() {
+            const key = document.getElementById('adminPassword').value;
+            if (key === "PRINT-FLOW-2026-CONFIDENTIAL") {
+                ADMIN_KEY = key;
+                document.getElementById('adminAuth').classList.add('hidden');
+                setScreen('shopApp');
+                loadJobs();
+            } else { alert("ACCESS_DENIED"); }
+        }
+
+        async function openDiscovery() {
+            setScreen('shopDiscovery');
+            const res = await fetch(`${API}/shops`);
+            const shops = await res.json();
+            
+            document.getElementById('shopGrid').innerHTML = shops.map(shop => `
+                <div class="glass-card" onclick="selectNode('${shop.id}', '${shop.name}')" style="cursor:pointer">
+                    <div style="display:flex; justify-content:space-between; align-items:start;">
+                        <div>
+                            <h3 style="font-weight:800;">${shop.name}</h3>
+                            <p style="font-size:11px; color:var(--text-dim); text-transform:uppercase;">${shop.address}</p>
+                        </div>
+                        <span class="label" style="background:rgba(255,112,16,0.1); padding:4px 8px; border-radius:4px;">${shop.activeJobs} ACTIVE</span>
+                    </div>
+                    <div style="margin-top:25px; display:flex; gap:20px; border-top:1px solid var(--border); padding-top:15px;">
+                        <b>~${shop.activeJobs * 5}M WAIT</b> | DISTANCE: SYNCING...
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectNode(id, name) {
+            SELECTED_SHOP_ID = id;
+            document.getElementById('activeShopName').innerText = `NODE: ${name.toUpperCase()}`;
+            setScreen('customerApp');
+            loadJobs();
+        }
+
+        // 4. IMAGE SLIDER
+        let slideIdx = 0;
+        const slides = document.querySelectorAll('.slide');
+        setInterval(() => {
+            slides[slideIdx].classList.remove('active');
+            slideIdx = (slideIdx + 1) % slides.length;
+            slides[slideIdx].classList.add('active');
+        }, 5000);
+
+        // 5. DATA ENGINE
+        async function loadJobs() {
+            try {
+                const res = await fetch(`${API}/print`, { headers: { 'x-admin-key': ADMIN_KEY } });
+                const jobs = await res.json();
+                const displayJobs = SELECTED_SHOP_ID ? jobs.filter(j => j.shopId === SELECTED_SHOP_ID) : jobs;
+                renderLists(displayJobs, jobs);
+            } catch (e) { console.log("Node unreachable."); }
+        }
+
+        function renderLists(shopJobs, allJobs) {
+            const pending = allJobs.filter(j => j.status === 'pending');
+            const history = allJobs.filter(j => j.status !== 'pending');
+            
+            if(document.getElementById('activeCount')) {
+                document.getElementById('activeCount').innerText = pending.length;
+                document.getElementById('archCount').innerText = history.length;
+                document.getElementById('revCount').innerText = "₹" + allJobs.reduce((a,b) => a + (b.price || 0), 0);
+            }
+
+            document.getElementById('customerQueue').innerHTML = shopJobs.slice().reverse().map(j => `
+                <div style="padding:15px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                    <div><b>${j.printID}</b><br><small>${j.fileName.split('-').pop()}</small></div>
+                    <div style="text-align:right"><b>₹${j.price}</b><br><span style="font-size:9px; font-weight:800; color:var(--accent);">${j.status}</span></div>
+                </div>
+            `).join('');
+
+            document.getElementById('viewQueue').innerHTML = pending.map(j => `
+                <div style="padding:20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                    <div><b>${j.printID} [${j.shopId.toUpperCase()}]</b><br><small>${j.paperType} // ${j.colorMode}</small></div>
+                    <button class="btn-primary" style="padding:8px 16px; font-size:9px;" onclick="markDone('${j._id}')">RELEASE_INK</button>
+                </div>
+            `).join('');
+
+            document.getElementById('historyList').innerHTML = history.map(j => `<div style="padding:10px; opacity:0.5; font-size:12px;">${j.printID} - FINALIZED</div>`).join('');
+            document.getElementById('revenueList').innerHTML = allJobs.map(j => `<div style="padding:10px; display:flex; justify-content:space-between; font-size:12px;"><span>${j.printID}</span> <b>₹${j.price}</b></div>`).join('');
+        }
+
+        async function markDone(id) {
+            await fetch(`${API}/print/${id}`, { method: 'PATCH', headers: { 'x-admin-key': ADMIN_KEY } });
+            loadJobs();
+        }
+
+        function filterAdmin(view) {
+            document.querySelectorAll('.admin-view').forEach(v => v.classList.add('hidden'));
+            document.querySelectorAll('.nav-card').forEach(c => c.classList.remove('active'));
+            document.getElementById('view' + view.charAt(0).toUpperCase() + view.slice(1)).classList.remove('hidden');
+            event.currentTarget.classList.add('active');
+        }
+
+        document.getElementById('uploadForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const data = new FormData();
+            data.append('file', document.getElementById('fileInput').files[0]);
+            data.append('shopId', SELECTED_SHOP_ID);
+            data.append('copies', document.getElementById('copies').value);
+            data.append('paperType', document.getElementById('paperType').value);
+            data.append('colorMode', document.getElementById('colorMode').value);
+            await fetch(`${API}/print`, { method: 'POST', body: data });
+            alert("TRANSMISSION_COMPLETE");
+            location.reload();
+        };
+
+        window.onload = runIntro;
+        setInterval(loadJobs, 4000);
+    </script>
+</body>
+</html>
